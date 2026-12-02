@@ -20,7 +20,8 @@
         "url": "https://pgsync.com"
       },
       "repositoryUrl": {
-        "url": "https://github.com/toluaina/pgsync"
+        "url": "https://github.com/toluaina/pgsync",
+        "wellKnown": "https://github.com/toluaina/pgsync/blob/main/.well-known/funding-manifest-urls"
       },
       "licenses": [
         "spdx:MIT"
@@ -124,6 +125,20 @@
           "github-sponsors",
           "opencollective",
           "bank-transfer"
+        ]
+      },
+      {
+        "guid": "maintenance-grant",
+        "status": "active",
+        "name": "Maintenance and development grant",
+        "description": "Funds one maintainer part-time for a year: releases, security fixes, PostgreSQL/MySQL/MariaDB compatibility, Elasticsearch/OpenSearch support, docs, user support, and CI/test infrastructure.",
+        "amount": 60000,
+        "currency": "USD",
+        "frequency": "yearly",
+        "channels": [
+          "bank-transfer",
+          "github-sponsors",
+          "opencollective"
         ]
       }
     ]
