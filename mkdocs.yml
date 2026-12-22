@@ -107,11 +107,9 @@ extra:
       name: Medium
 
 extra_css:
-- css/termynal.css
 - css/custom.css
 - css/graphite.css
 extra_javascript:
-- js/termynal.js
 - js/custom.js
 - js/mail.js
 

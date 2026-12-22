@@ -6,74 +6,23 @@ hide:
 ---
 
 <div class="home-hero" markdown>
-<div class="home-hero__text" markdown>
 
-<a class="home-pill" href="clickhouse/"><b>New</b> PGSync ClickHouse: stream Postgres into ClickHouse :material-arrow-right:</a>
+# <span class="home-hl">Change</span> a row. Watch search change with it.
 
-# Search your relational data by meaning, in real time.
-
-<p class="home-hero__lede">PGSync keeps <strong>Elasticsearch</strong> and <strong>OpenSearch</strong> in sync with <strong>PostgreSQL</strong>, <strong>MySQL</strong> and <strong>MariaDB</strong>. <strong>PGSync Semantic</strong> lets your users search by meaning, with hybrid keyword ranking, and re-embeds a document only when its meaning changes.</p>
+<p class="home-hero__lede">PGSync keeps <strong>Elasticsearch</strong> and <strong>OpenSearch</strong> in sync with <strong>PostgreSQL</strong>, <strong>MySQL</strong> and <strong>MariaDB</strong> in real time. Try it: edit a title in the table below.</p>
 
 <div class="hero-actions" markdown>
-[Explore Semantic :material-arrow-right:](pro/index.md){ .md-button .md-button--primary }
-[Try the live demo](https://demo.pgsync.com){ .md-button target="_blank" rel="noopener" }
-[:material-github: Open source](https://github.com/toluaina/pgsync){ .md-button }
+[Get started :material-arrow-right:](getting-started/setup.md){ .md-button .md-button--primary }
+[Explore Semantic](pro/index.md){ .md-button }
+[<span class="home-live-dot" aria-hidden="true"></span> Try the live demo :material-arrow-top-right:](https://demo.pgsync.com){ .md-button target="_blank" rel="noopener" }
+<span class="home-install"><span>$</span> pip install pgsync</span>
 </div>
 
-<div class="home-install"><span>$</span> pip install pgsync</div>
-
-</div>
-<div class="home-hero__code" markdown>
-
-=== "schema.json"
-
-    ```json
-    {
-      "table": "book",
-      "columns": ["id", "title", "description"],
-      "children": [
-        { "table": "author", "columns": ["name"] }
-      ]
-    }
-    ```
-
-=== "Monitor"
-
-    ```text
-    pgsync 8.0.0 · ● healthy · up 12m34s
-    book · trigger   sent 98,412   slot lag 1.2 MB
-
-    THROUGHPUT  last 30s
-    events  ▅▇▄▆▇█▃▃▇▅▇▅▄▇▇▇▇▆▄▅  842/s
-    docs    ▇▇▄▅▆▆▇▇▅▆▇▇▅▅▆▇▆▅█▇  611/s
-
-    LIVE EVENTS
-    14:32:07.912  UPDATE  public.book  id=1949  description
-    14:32:07.905  INSERT  public.book_author  book_id=3150
-    14:32:07.871  DELETE  public.book  id=11007
-    ```
-
-=== "Search"
-
-    ```json
-    // query: "a rebellion against a watchful state"
-    {
-      "id": 1949,
-      "title": "Nineteen Eighty-Four",
-      "author": ["George Orwell"]
-    }
-    ```
-
-</div>
 </div>
 
-<div class="home-flow">
-  <span class="home-flow__group"><span>PostgreSQL</span><span>MySQL</span><span>MariaDB</span></span>
-  <span class="home-arrow" aria-hidden="true">→</span>
-  <strong>PGSync</strong>
-  <span class="home-arrow" aria-hidden="true">→</span>
-  <span class="home-flow__group"><span>Elasticsearch</span><span>OpenSearch</span><span>ClickHouse</span></span>
-</div>
+<div class="pgl" id="pgl" role="region" aria-label="Live PGSync playground"></div>
+
+<div class="pgs" id="pgs" role="region" aria-label="Search the playground index by meaning"></div>
 
 ## One sync engine, four products
 
@@ -147,19 +96,23 @@ Define your **document schema once** in JSON, and PGSync handles change capture,
 
 </div>
 
-## Quick Start
+## Quick start
 
-<div class="termy">
+<div class="home-steps" markdown>
+<div class="home-step" markdown>
+
+<span class="home-step__n">1</span> Install
 
 ```console
 $ pip install pgsync
----> 100%
-Successfully installed pgsync
 ```
 
-</div>
+<p class="home-step__note">Or run it in Docker: <code>docker pull toluaina1/pgsync</code></p>
 
-Define your schema in JSON:
+</div>
+<div class="home-step" markdown>
+
+<span class="home-step__n">2</span> Describe the document
 
 ```json title="schema.json"
 {
@@ -172,14 +125,19 @@ Define your schema in JSON:
 }
 ```
 
-Then start syncing:
+</div>
+<div class="home-step" markdown>
 
-<div class="termy">
+<span class="home-step__n">3</span> Start the sync
 
 ```console
-$ pgsync --config schema.json --daemon
+$ pgsync --config schema.json \
+    --daemon
 ```
 
+<p class="home-step__note">PGSync builds the index, then keeps it in sync with each insert, update and delete.</p>
+
+</div>
 </div>
 
 <p>PGSync is supported by <a href="https://www.digitalocean.com/?utm_medium=opensource&utm_source=pgsync" rel="sponsored noopener noreferrer">DigitalOcean</a>.</p>

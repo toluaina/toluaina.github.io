@@ -135,7 +135,7 @@ OpenSearch.
 !!! example "See it live, no signup"
 
     Type an *idea*, not keywords. On the live demo, searching **“a rebellion
-    against a watchful state”** returns **Nineteen Eighty-Four**, a book that
+    against a watchful state”** returns **Nineteen Eighty Four**, a book that
     shares none of those words. That's the difference between matching *words* and
     matching *meaning*, kept in sync with the database in real time.
 

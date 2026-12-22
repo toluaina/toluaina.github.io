@@ -59,8 +59,8 @@ wins under `FINAL`, and deletes tombstone cleanly:
 
 ```sql
 -- one book, then a price change, then a delete: all appended, newest wins
-INSERT INTO book VALUES ('1984', 'Nineteen Eighty-Four', 14.99, /*_version*/ 100, /*_is_deleted*/ 0);
-INSERT INTO book VALUES ('1984', 'Nineteen Eighty-Four', 12.99, /*_version*/ 140, 0);  -- price update
+INSERT INTO book VALUES ('1984', 'Nineteen Eighty Four', 14.99, /*_version*/ 100, /*_is_deleted*/ 0);
+INSERT INTO book VALUES ('1984', 'Nineteen Eighty Four', 12.99, /*_version*/ 140, 0);  -- price update
 INSERT INTO book VALUES ('1984', '', 0,                          /*_version*/ 180, 1);  -- delete (tombstone)
 
 -- you never write the above; PGSync does. You just read the live view:

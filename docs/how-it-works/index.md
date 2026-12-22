@@ -32,7 +32,7 @@ From relational rows to search-by-meaning: the whole pipeline, one step at a tim
         <div class="pl-table">
           <div class="pl-th">book</div>
           <div class="pl-tr"><span>isbn</span><span>1984</span></div>
-          <div class="pl-tr"><span>title</span><span>Nineteen Eighty-Four</span></div>
+          <div class="pl-tr"><span>title</span><span>Nineteen Eighty Four</span></div>
           <div class="pl-tr"><span>genre</span><span>dystopian</span></div>
           <div class="pl-tr"><span>price</span><span>14.99</span></div>
         </div>
@@ -60,7 +60,7 @@ From relational rows to search-by-meaning: the whole pipeline, one step at a tim
     <div class="pl-panel" data-i="2">
       <p class="pl-cap">One denormalized search document, kept fresh by change data capture.</p>
       <pre class="pl-code"><span class="p">{</span>
-    <span class="key">"title"</span>:       <span class="s">"Nineteen Eighty-Four"</span>,
+    <span class="key">"title"</span>:       <span class="s">"Nineteen Eighty Four"</span>,
     <span class="key">"description"</span>: <span class="s">"A clerk secretly rebels against a Party</span>
                    <span class="s">that watches every citizen…"</span>,
     <span class="key">"genre"</span>:       <span class="s">"dystopian"</span>,
@@ -82,7 +82,7 @@ From relational rows to search-by-meaning: the whole pipeline, one step at a tim
       <div class="pl-query">“a rebellion against a watchful state”</div>
       <div class="pl-flow-down"><span></span><em>embed · nearest neighbour</em></div>
       <div class="pl-result">
-        <div class="pl-result-title">Nineteen Eighty-Four</div>
+        <div class="pl-result-title">Nineteen Eighty Four</div>
         <div class="pl-result-meta">George Orwell · dystopian · similarity <b>0.71</b></div>
         <span class="pl-pill">matched on meaning</span>
       </div>

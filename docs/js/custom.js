@@ -1,115 +1,13 @@
-function setupTermynal() {
-    document.querySelectorAll(".use-termynal").forEach(node => {
-        node.style.display = "block";
-        new Termynal(node, {
-            lineDelay: 500
-        });
-    });
-    const progressLiteralStart = "---> 100%";
-    const promptLiteralStart = "$ ";
-    const customPromptLiteralStart = "# ";
-    const termynalActivateClass = "termy";
-    let termynals = [];
-
-    function createTermynals() {
-        document
-            .querySelectorAll(`.${termynalActivateClass} .highlight`)
-            .forEach(node => {
-                const text = node.textContent;
-                const lines = text.split("\n");
-                const useLines = [];
-                let buffer = [];
-                function saveBuffer() {
-                    if (buffer.length) {
-                        let isBlankSpace = true;
-                        buffer.forEach(line => {
-                            if (line) {
-                                isBlankSpace = false;
-                            }
-                        });
-                        dataValue = {};
-                        if (isBlankSpace) {
-                            dataValue["delay"] = 0;
-                        }
-                        if (buffer[buffer.length - 1] === "") {
-                            // A last single <br> won't have effect
-                            // so put an additional one
-                            buffer.push("");
-                        }
-                        const bufferValue = buffer.join("<br>");
-                        dataValue["value"] = bufferValue;
-                        useLines.push(dataValue);
-                        buffer = [];
-                    }
-                }
-                for (let line of lines) {
-                    if (line === progressLiteralStart) {
-                        saveBuffer();
-                        useLines.push({
-                            type: "progress"
-                        });
-                    } else if (line.startsWith(promptLiteralStart)) {
-                        saveBuffer();
-                        const value = line.replace(promptLiteralStart, "").trimEnd();
-                        useLines.push({
-                            type: "input",
-                            value: value
-                        });
-                    } else if (line.startsWith("// ")) {
-                        saveBuffer();
-                        const value = "💬 " + line.replace("// ", "").trimEnd();
-                        useLines.push({
-                            value: value,
-                            class: "termynal-comment",
-                            delay: 0
-                        });
-                    } else if (line.startsWith(customPromptLiteralStart)) {
-                        saveBuffer();
-                        const promptStart = line.indexOf(promptLiteralStart);
-                        if (promptStart === -1) {
-                            console.error("Custom prompt found but no end delimiter", line)
-                        }
-                        const prompt = line.slice(0, promptStart).replace(customPromptLiteralStart, "")
-                        let value = line.slice(promptStart + promptLiteralStart.length);
-                        useLines.push({
-                            type: "input",
-                            value: value,
-                            prompt: prompt
-                        });
-                    } else {
-                        buffer.push(line);
-                    }
-                }
-                saveBuffer();
-                const div = document.createElement("div");
-                node.replaceWith(div);
-                const termynal = new Termynal(div, {
-                    lineData: useLines,
-                    noInit: true,
-                    lineDelay: 500
-                });
-                termynals.push(termynal);
-            });
-    }
-
-    function loadVisibleTermynals() {
-        termynals = termynals.filter(termynal => {
-            if (termynal.container.getBoundingClientRect().top - innerHeight <= 0) {
-                termynal.init();
-                return false;
-            }
-            return true;
-        });
-    }
-    window.addEventListener("scroll", loadVisibleTermynals);
-    createTermynals();
-    loadVisibleTermynals();
+// Run fn on each page: the theme sends document$ on the first load and
+// after each instant navigation. Without it, run fn once when the page is
+// ready. Each fn must do nothing if its element is missing or done.
+function onEachPage(fn) {
+  if (window.document$ && typeof window.document$.subscribe === "function") window.document$.subscribe(fn);
+  else if (document.readyState !== "loading") fn();
+  else document.addEventListener("DOMContentLoaded", fn);
 }
 
-setupTermynal();
-
-// How-it-works animated pipeline: auto-advance the steps, clickable, robust to
-// instant navigation (a MutationObserver re-inits when the element appears).
+// How-it-works animated pipeline: auto-advance the steps, clickable.
 (function () {
   // per-step accent in muted graphite tones: postgres, pgsync, pgsync,
   // pgsync-pro, elasticsearch.
@@ -157,192 +55,538 @@ setupTermynal();
     window.addEventListener("resize", movePacket);
     show(0);
   }
-  if (document.readyState !== "loading") initPipeline();
-  else document.addEventListener("DOMContentLoaded", initPipeline);
-  new MutationObserver(initPipeline).observe(document.body, { childList: true, subtree: true });
+  onEachPage(initPipeline);
 })();
 
-// Home hero panel: cycle schema.json, Monitor and Search. A click on a tab
-// stops the cycle. If the visitor turns off motion, the tabs stay static.
+// Home page live playground: a small book table, the PGSync pipe, the
+// search document, the monitor and a search box share one state. A write in
+// the table moves a packet through the pipe, updates the document, adds an
+// event to the monitor and changes the search results. Nothing leaves the
+// page: this is a simulation. If the visitor turns off motion, the monitor
+// does not tick, but each write still updates every panel.
 (function () {
-  var DURATIONS = { "schema.json": 5000, "Monitor": 7000, "Search": 6500 };
-  var BARS = "▁▂▃▄▅▆▇█";
-  var EVENTS = [
-    ["UPDATE", "public.book  id=1949  description"],
-    ["UPDATE", "public.book  id=48121  title"],
-    ["INSERT", "public.book_author  book_id=3150"],
-    ["UPDATE", "public.author  id=553  name"],
-    ["INSERT", "public.book  id=48990"],
-    ["DELETE", "public.book  id=11007"],
-    ["INSERT", "public.book  id=48991"],
-    ["UPDATE", "public.publisher  id=12  name"]
+  var POOL = [
+    { title: "Fahrenheit 451", author: "Ray Bradbury", tags: ["censorship", "fire", "books", "state", "dystopia", "future"] },
+    { title: "Frankenstein", author: "Mary Shelley", tags: ["monster", "science", "creation", "creator", "grief"] },
+    { title: "The Old Man and the Sea", author: "Ernest Hemingway", tags: ["sea", "fish", "fisherman", "struggle", "old"] },
+    { title: "Dune", author: "Frank Herbert", tags: ["desert", "planet", "empire", "prophecy", "war", "future"] }
   ];
-  function evRow(time, op, text) {
-    return "<div><span>" + time + "</span><span class=\"op-" + op.toLowerCase() + "\">" +
-      op + "</span><span>" + text + "</span></div>";
+  var START = [
+    { id: 1, title: "Nineteen Eighty Four", author: "George Orwell", v: 3, tags: ["rebellion", "surveillance", "state", "control", "dystopia", "freedom"] },
+    { id: 2, title: "The Odyssey", author: "Homer", v: 1, tags: ["journey", "home", "war", "sea", "hero", "return"] },
+    { id: 3, title: "Moby Dick", author: "Herman Melville", v: 2, tags: ["whale", "sea", "obsession", "captain", "revenge", "monster"] },
+    { id: 4, title: "Brave New World", author: "Aldous Huxley", v: 1, tags: ["dystopia", "control", "state", "pleasure", "future", "society"] }
+  ];
+  // Words that point to a topic. The real product uses embeddings; this
+  // list only makes the demo behave like a search by meaning.
+  var SYN = {
+    watchful: "surveillance", watch: "surveillance", watched: "surveillance", spy: "surveillance", spying: "surveillance",
+    government: "state", regime: "state", revolt: "rebellion", uprising: "rebellion", voyage: "journey", trip: "journey",
+    travel: "journey", ocean: "sea", sail: "sea", sailor: "sea", creature: "monster", beast: "monster", burned: "fire",
+    burn: "fire", burning: "fire", banned: "censorship", censored: "censorship", sand: "desert", soldier: "war",
+    battle: "war", scientist: "science", obsessed: "obsession", fishing: "fish", fisherman: "fish", galaxy: "planet",
+    space: "planet", utopia: "dystopia", happiness: "pleasure"
+  };
+  var PRESETS = ["a rebellion against a watchful state", "a voyage home after war", "an obsession with a sea creature", "books burned by the government"];
+  var NOISE = ["public.review", "public.book_author", "public.author", "public.rating"];
+  var BARS = 60;
+  var ICON_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+  var ICON_BOLT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>';
+  var ICON_SEARCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
-  var MONITOR =
-    '<div class="hero-mon" role="img" aria-label="PGSync terminal monitor">' +
-    '<div class="hero-mon__bar"><b>pgsync 8.0.0</b><span><span class="hero-mon__ok">●</span> healthy</span><span>up 12m34s</span></div>' +
-    '<div class="hero-mon__body">' +
-    '<div class="hero-mon__stats"><span>book · trigger</span><span>sent <b data-mon="sent">98,412</b></span><span>slot lag <b>1.2 MB</b></span></div>' +
-    '<div><div class="hero-mon__sec">THROUGHPUT · last 30s</div>' +
-    '<div class="hero-mon__row"><span>events</span><span class="hero-mon__spark" data-mon="spark-e">▅▇▄▆▇█▃▃▇▅▇▅▄▇▇▇▇▆▄▅▄▇▆▃▃▄▃▅▃▇</span><b data-mon="rate-e">842/s</b></div>' +
-    '<div class="hero-mon__row"><span>docs</span><span class="hero-mon__spark" data-mon="spark-d">▇▇▄▅▆▆▇▇▅▆▇▇▅▅▆▇▆▅█▇▃▇▄▃▃▃▅▄▄▇</span><b data-mon="rate-d">611/s</b></div></div>' +
-    '<div><div class="hero-mon__sec">LIVE EVENTS</div><div class="hero-mon__events" data-mon="events">' +
-    evRow("14:32:07.912", "UPDATE", "public.book  id=1949  description") +
-    evRow("14:32:07.905", "INSERT", "public.book_author  book_id=3150") +
-    evRow("14:32:07.871", "DELETE", "public.book  id=11007") +
-    evRow("14:32:07.840", "UPDATE", "public.author  id=553  name") +
-    evRow("14:32:07.802", "INSERT", "public.book  id=48990") +
-    '</div></div></div>' +
-    '<div class="hero-mon__bar"><span>q quit</span><span>p pause</span><span>f filter</span><span>? help</span></div>' +
-    '</div>';
-  function initHero() {
-    var set = document.querySelector(".home-hero__code .tabbed-set");
-    if (!set || set.dataset.init) return;
-    set.dataset.init = "1";
-    var inputs = [].slice.call(set.querySelectorAll(":scope > input"));
-    var labels = [].slice.call(set.querySelectorAll(".tabbed-labels > label"));
-    var blocks = [].slice.call(set.querySelectorAll(".tabbed-content > .tabbed-block"));
-    // Markdown cannot hold raw HTML inside a tab, so the Monitor tab has a
-    // text snapshot. Replace it with the styled monitor.
-    labels.forEach(function (l, k) {
-      var snap = blocks[k] && blocks[k].querySelector(".highlight");
-      if (l.textContent.trim() !== "Monitor" || !snap) return;
-      var div = document.createElement("div");
-      div.innerHTML = MONITOR;
-      snap.replaceWith(div.firstChild);
-    });
-    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    var bar = document.createElement("span");
-    bar.className = "hero-cycle-bar";
-    set.querySelector(".tabbed-labels").appendChild(bar);
-    var i = 0, cycling = true, visible = true, current = "", monTimer, typeTimer;
-    // Hide the theme underline while the progress bar shows the active tab
-    set.classList.add("is-cycling");
+  function sqlStr(s) { return "'" + String(s).replace(/'/g, "''") + "'"; }
+  function stamp(ageMs) {
+    var d = new Date(Date.now() - (ageMs || 0));
+    function p(n, w) { return String(n).padStart(w || 2, "0"); }
+    return p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds()) + "." + p(d.getMilliseconds(), 3);
+  }
+  function restart(el, cls) {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
 
-    function lineSpans(block) {
-      return [].slice.call(block.querySelectorAll("code > span[id]"));
+  function initPlayground() {
+    var root = document.getElementById("pgl");
+    if (!root || root.dataset.init) return;
+    root.dataset.init = "1";
+    var searchRoot = document.getElementById("pgs");
+    var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    var books = START.map(function (b) { return Object.assign({}, b); });
+    var sel = 1, lsn = 0x1A2B3C, sent = 98412, secs = 754, burstUntil = 0, timer = null;
+    var bars = [], you = [];
+    for (var k = 0; k < BARS; k++) bars.push(25 + Math.round(Math.random() * 30));
+
+    root.innerHTML =
+      '<div class="pgl__bar">' +
+        '<span class="pgl__title"><span class="pgl__live" aria-hidden="true"></span>Live playground</span>' +
+        '<span class="pgl__sql" data-p="sql">SELECT id, title, author FROM book;</span>' +
+        '<button type="button" class="pgl__btn" data-p="insert">+ Insert row</button>' +
+        '<button type="button" class="pgl__btn" data-p="burst">' + ICON_BOLT + '<span>Burst 500 writes</span></button>' +
+      '</div>' +
+      '<div class="pgl__grid">' +
+        '<div class="pgl__pane">' +
+          '<div class="pgl__head"><b>PostgreSQL <span>· public.book</span></b><span>Click a cell to edit. Press Enter.</span></div>' +
+          '<div class="pgl__row pgl__row--head" aria-hidden="true"><span>ID</span><span>TITLE</span><span>AUTHOR</span><span></span></div>' +
+          '<div data-p="rows"></div>' +
+        '</div>' +
+        '<div class="pgl__pipe" aria-hidden="true">' +
+          '<div class="pgl__wire"></div>' +
+          '<span class="pgl__pkt" data-p="pkt"></span>' +
+          '<span class="pgl__pkt pgl__pkt--stream"></span><span class="pgl__pkt pgl__pkt--stream"></span><span class="pgl__pkt pgl__pkt--stream"></span>' +
+          '<div class="pgl__node"><b>PGSync</b><span data-p="lat">38 ms</span></div>' +
+          '<div class="pgl__lsn" data-p="lsn"></div>' +
+        '</div>' +
+        '<div class="pgl__pane pgl__doc">' +
+          '<div class="pgl__head"><b>Elasticsearch <span>· books</span></b><code data-p="get"></code></div>' +
+          '<div class="pgl__json" data-p="json"></div>' +
+        '</div>' +
+      '</div>' +
+      '<p class="pgl__sr" data-p="status" role="status"></p>' +
+      '<div class="pgl__mon">' +
+        '<div><span><b>pgsync 8.0.0</b> <span class="pgl__ok">● healthy</span></span>' +
+          '<div class="pgl__rate"><span data-p="rate">0</span><small> events/s</small></div>' +
+          '<div class="pgl__stats">sent <b data-p="sent"></b><br>slot lag <b data-p="lag">1.2 MB</b> · up <span data-p="up"></span></div></div>' +
+        '<div><div class="pgl__sec">THROUGHPUT · LAST 30s</div><div class="pgl__bars" data-p="bars"></div></div>' +
+        '<div><div class="pgl__sec">LIVE EVENTS</div><div class="pgl__events" data-p="events"></div></div>' +
+      '</div>';
+
+    function part(name, scope) { return (scope || root).querySelector('[data-p="' + name + '"]'); }
+    var el = {
+      sql: part("sql"), rows: part("rows"), pkt: part("pkt"), lat: part("lat"), lsn: part("lsn"), get: part("get"),
+      json: part("json"), rate: part("rate"), sent: part("sent"), lag: part("lag"), up: part("up"), bars: part("bars"),
+      events: part("events"), status: part("status"), insert: part("insert"),
+      burstLabel: part("burst").querySelector("span")
+    };
+    var barEls = [];
+    for (k = 0; k < BARS; k++) barEls.push(el.bars.appendChild(document.createElement("i")));
+
+    // ---------- Table ----------
+    function find(id) { return books.filter(function (b) { return b.id === id; })[0]; }
+    function nextBook() {
+      var have = books.map(function (b) { return b.title; });
+      return POOL.filter(function (p) { return have.indexOf(p.title) < 0; })[0];
     }
-    function revealLines(spans) {
-      spans.forEach(function (s, k) {
-        s.style.visibility = "";
-        s.classList.remove("hero-line-in");
-        void s.offsetWidth;
-        s.style.animationDelay = (k * 70) + "ms";
-        s.classList.add("hero-line-in");
+    function renderRows() {
+      var next = nextBook();
+      el.insert.disabled = !next;
+      el.insert.title = next ? "Insert " + next.title : "All demo books are in the table";
+      el.rows.innerHTML = books.map(function (b) {
+        return '<div class="pgl__row' + (b.id === sel ? " is-selected" : "") + '" data-id="' + b.id + '">' +
+          '<button type="button" class="pgl__id" data-act="select" aria-label="Show document ' + b.id + '">' + b.id + '</button>' +
+          '<input class="pgl__cell" data-field="title" aria-label="Title of book ' + b.id + '" value="' + esc(b.title) + '">' +
+          '<input class="pgl__cell" data-field="author" aria-label="Author of book ' + b.id + '" value="' + esc(b.author) + '">' +
+          '<button type="button" class="pgl__del" data-act="remove" aria-label="Delete book ' + b.id + '">' + ICON_TRASH + '</button>' +
+          '</div>';
+      }).join("") + (next ? '<button type="button" class="pgl__ghost" data-act="insert">+ Insert row ' +
+        '<span>' + esc(next.title) + '</span></button>' : "");
+    }
+    function markSelected() {
+      [].forEach.call(el.rows.children, function (r) { r.classList.toggle("is-selected", +r.dataset.id === sel); });
+    }
+    function select(id) {
+      if (sel === id) return;
+      sel = id;
+      markSelected();
+      renderDoc(id, false, null);
+    }
+
+    // ---------- Document ----------
+    function line(ind, key, val, cls, end, flash) {
+      return '<div' + (flash ? ' class="is-flash"' : "") + ">" + ind +
+        (key ? '<span class="k">"' + key + '"</span>: ' : "") +
+        (cls ? '<span class="' + cls + '">' + val + "</span>" : val) + (end || "") + "</div>";
+    }
+    // old: the values before an update. The old value shows struck
+    // through beside the new one, then CSS fades it out.
+    function renderDoc(id, deleted, changed, old) {
+      var b = find(id), lsnTxt = "0/" + lsn.toString(16).toUpperCase();
+      function f(name) { return !!(changed && changed.indexOf(name) >= 0); }
+      function val(name) {
+        var now = '"' + esc(b[name]) + '"';
+        if (!old || old[name] === undefined || still) return now;
+        return '<del class="pgl__old">"' + esc(old[name]) + '"</del><span class="pgl__new">' + now + "</span>";
+      }
+      el.get.textContent = "GET books/_doc/" + id;
+      if (deleted || !b) {
+        el.json.innerHTML = line("", "", "{") + line("  ", "_index", '"books"', "s", ",") +
+          line("  ", "_id", '"' + id + '"', "s", ",") + line("  ", "result", '"deleted"', "d", ",", f("result")) +
+          line("  ", "found", "false", "n") + line("", "", "}");
+        return;
+      }
+      var any = !!(changed && changed.length);
+      el.json.innerHTML = line("", "", "{") +
+        line("  ", "_id", '"' + b.id + '"', "s", ",") +
+        line("  ", "_version", String(b.v), "n", ",", any) +
+        line("  ", "_source", "{") +
+        line("    ", "title", val("title"), "s", ",", f("title")) +
+        line("    ", "author", "{") +
+        line("      ", "name", val("author"), "s", "", f("author")) +
+        line("    ", "", "},") +
+        line("    ", "topics", '["' + b.tags.slice(0, 3).join('", "') + '"]', "s", ",") +
+        line("    ", "_meta", '{ <span class="k">"lsn"</span>: <span class="s">"' + lsnTxt + '"</span> }', "", "", any) +
+        line("  ", "", "}") + line("", "", "}");
+    }
+
+    // ---------- Monitor ----------
+    // Roll a number to its new value in about 0.4 s
+    function roll(node, to, suffix) {
+      suffix = suffix || "";
+      var from = node._v === undefined ? to : node._v;
+      node._v = to;
+      cancelAnimationFrame(node._raf);
+      if (still || from === to) { node.textContent = to.toLocaleString("en-US") + suffix; return; }
+      var t0 = performance.now();
+      (function step(t) {
+        var k = Math.min(1, (t - t0) / 400), e = 1 - Math.pow(1 - k, 3);
+        node.textContent = Math.round(from + (to - from) * e).toLocaleString("en-US") + suffix;
+        if (k < 1) node._raf = requestAnimationFrame(step);
+      })(t0);
+    }
+    function addEvent(op, detail, mine, ageMs) {
+      var row = document.createElement("div");
+      row.className = "is-new" + (mine ? " is-you" : "");
+      row.innerHTML = "<span>" + stamp(ageMs) + '</span><span class="op-' + op.toLowerCase() + '">' + op + "</span><span>" +
+        esc(detail) + "</span>" + (mine ? '<span class="pgl__you">you</span>' : "");
+      el.events.insertBefore(row, el.events.firstChild);
+      while (el.events.children.length > 5) el.events.removeChild(el.events.lastChild);
+    }
+    function noise(ageMs) {
+      var r = Math.random(), op = r < 0.6 ? "UPDATE" : r < 0.88 ? "INSERT" : "DELETE";
+      addEvent(op, NOISE[Math.floor(Math.random() * NOISE.length)] + " id=" + (1000 + Math.floor(Math.random() * 12000)), false, ageMs);
+    }
+    function renderMonitor() {
+      var hot = burstUntil > Date.now();
+      root.classList.toggle("is-hot", hot);
+      el.burstLabel.textContent = hot ? "Syncing 500 writes" : "Burst 500 writes";
+      roll(el.rate, Math.round(bars[BARS - 1] * (hot ? 210 : 14)));
+      roll(el.sent, sent);
+      el.lag.textContent = hot ? "6.8 MB" : "1.2 MB";
+      el.up.textContent = Math.floor(secs / 60) + "m";
+      el.lsn.textContent = "LSN 0/" + lsn.toString(16).toUpperCase();
+      barEls.forEach(function (b, i) {
+        b.style.height = bars[i] + "%";
+        b.className = you.indexOf(i) >= 0 ? "is-you" : hot && i > BARS - 8 ? "is-hot" : "";
+      });
+    }
+    function tick() {
+      if (!document.body.contains(root)) return stop();
+      var hot = burstUntil > Date.now(), last = bars[BARS - 1];
+      var next = hot ? 82 + Math.round(Math.random() * 18)
+        : Math.max(15, Math.min(60, (last > 60 ? 45 : last) + Math.round((Math.random() - 0.5) * 18)));
+      bars.shift(); bars.push(next);
+      you = you.map(function (i) { return i - 1; }).filter(function (i) { return i >= 0; });
+      var n = hot ? 2 : Math.random() < 0.5 ? 1 : 0;
+      for (var i = 0; i < n; i++) noise();
+      if (Math.random() < 0.5) secs++;
+      sent += hot ? 160 + Math.floor(Math.random() * 30) : 4 + Math.floor(Math.random() * 6);
+      lsn += hot ? 9000 : 120;
+      renderMonitor();
+    }
+    function start() { if (!timer && !still) timer = setInterval(tick, 500); }
+    function stop() { clearInterval(timer); timer = null; }
+
+    // ---------- Writes ----------
+    function say(text) { el.status.textContent = text; }
+    function emit(op, detail, sql) {
+      lsn += 40 + Math.floor(Math.random() * 400);
+      sent += 1;
+      you.push(BARS - 1);
+      el.sql.textContent = sql;
+      el.sql.title = sql;
+      roll(el.lat, 14 + Math.floor(Math.random() * 40), " ms");
+      if (!still) {
+        restart(el.pkt, "is-go");
+        var hl = document.querySelector(".home-hl");
+        if (hl) restart(hl, "is-go");
+      }
+      addEvent(op, detail, true);
+      renderMonitor();
+      renderSearch();
+    }
+    function commit(input) {
+      var row = input.closest(".pgl__row"), id = +row.dataset.id, b = find(id), field = input.dataset.field;
+      var v = input.value.trim();
+      if (!b) return;
+      if (!v || v === b[field]) { input.value = b[field]; return; }
+      var old = {};
+      old[field] = b[field];
+      b[field] = v;
+      b.v++;
+      sel = id;
+      markSelected();
+      emit("UPDATE", "public.book id=" + id + " " + field,
+        "UPDATE book SET " + field + " = " + sqlStr(v) + " WHERE id = " + id + ";");
+      renderDoc(id, false, [field], old);
+      say("Book " + id + " " + field + " is now " + v + ". The search document is at version " + b.v + ".");
+    }
+    function insert() {
+      var pick = nextBook();
+      if (!pick) return;
+      var id = books.reduce(function (m, b) { return Math.max(m, b.id); }, 0) + 1;
+      books.push(Object.assign({ id: id, v: 1 }, pick));
+      sel = id;
+      renderRows();
+      emit("INSERT", "public.book id=" + id,
+        "INSERT INTO book (title, author) VALUES (" + sqlStr(pick.title) + ", " + sqlStr(pick.author) + ");");
+      renderDoc(id, false, ["title", "author"]);
+      say("Inserted " + pick.title + " as book " + id + ". The search document is new.");
+    }
+    function remove(id) {
+      books = books.filter(function (b) { return b.id !== id; });
+      sel = id;
+      renderRows();
+      emit("DELETE", "public.book id=" + id, "DELETE FROM book WHERE id = " + id + ";");
+      renderDoc(id, true, ["result"]);
+      say("Deleted book " + id + ". The search document is deleted.");
+    }
+    function burst() {
+      if (burstUntil > Date.now()) return;
+      burstUntil = Date.now() + 3500;
+      el.sql.textContent = "UPDATE review SET stars = stars WHERE id <= 500;  -- 500 rows";
+      sent += 500;
+      say("500 writes sent through PGSync.");
+      renderMonitor();
+      setTimeout(renderMonitor, 3600);
+    }
+
+    root.addEventListener("click", function (e) {
+      var t = e.target.closest("[data-act], [data-p='insert'], [data-p='burst']");
+      if (!t) return;
+      if (t.dataset.p === "insert") return insert();
+      if (t.dataset.p === "burst") return burst();
+      if (t.dataset.act === "insert") return insert();
+      var id = +t.closest(".pgl__row").dataset.id;
+      if (t.dataset.act === "remove") remove(id);
+      else select(id);
+    });
+    root.addEventListener("focusin", function (e) {
+      if (e.target.classList.contains("pgl__cell")) select(+e.target.closest(".pgl__row").dataset.id);
+    });
+    root.addEventListener("focusout", function (e) {
+      if (e.target.classList.contains("pgl__cell")) commit(e.target);
+    });
+    root.addEventListener("keydown", function (e) {
+      if (!e.target.classList.contains("pgl__cell")) return;
+      if (e.key === "Enter") e.target.blur();
+      if (e.key === "Escape") { e.target.value = find(+e.target.closest(".pgl__row").dataset.id)[e.target.dataset.field]; e.target.blur(); }
+    });
+
+    // ---------- Search ----------
+    var query = PRESETS[0], sEl = null;
+    function rank(q) {
+      var toks = q.toLowerCase().split(/[^a-z]+/).filter(function (t) { return t.length > 2; })
+        .map(function (t) { return SYN[t] || t; });
+      if (!toks.length) return [];
+      return books.map(function (b) {
+        var hit = b.tags.filter(function (g) {
+          return toks.some(function (t) { return g === t || (t.length > 3 && (g.indexOf(t) === 0 || t.indexOf(g) === 0)); });
+        });
+        return { b: b, hit: hit, score: hit.length ? Math.min(0.97, 0.58 + 0.13 * hit.length) - b.id * 0.003 : 0 };
+      }).filter(function (r) { return r.hit.length; })
+        .sort(function (a, c) { return c.score - a.score; }).slice(0, 3);
+    }
+    // Each typed word and the topic it points to, if a book has that topic
+    function mapping(q) {
+      var seen = {}, out = [];
+      q.toLowerCase().split(/[^a-z]+/).forEach(function (w) {
+        if (w.length < 3 || seen[w]) return;
+        seen[w] = 1;
+        var c = SYN[w] || w;
+        var hit = books.some(function (b) {
+          return b.tags.some(function (g) { return g === c || (c.length > 3 && (g.indexOf(c) === 0 || c.indexOf(g) === 0)); });
+        });
+        if (hit) out.push(c === w ? '<span><b>' + esc(w) + "</b></span>"
+          : "<span>" + esc(w) + ' <i aria-hidden="true">→</i><span class="sr-only"> means </span> <b>' + esc(c) + "</b></span>");
+      });
+      return out.join("");
+    }
+    function renderSearch() {
+      if (!sEl) return;
+      var res = rank(query);
+      sEl.map.innerHTML = mapping(query);
+      [].forEach.call(sEl.chips.children, function (c) { c.classList.toggle("is-on", c.textContent === query); });
+      sEl.results.innerHTML = res.map(function (r) {
+        return '<div class="pgs__hit"><header><b>' + esc(r.b.title) + "</b><code>" + r.score.toFixed(2) + "</code></header>" +
+          '<span class="pgs__by">' + esc(r.b.author) + "</span>" +
+          '<div class="pgs__meter"><i style="width:' + Math.round(r.score * 100) + '%"></i></div>' +
+          '<span class="pgs__why">near: ' + r.hit.join(", ") + "</span></div>";
+      }).join("");
+      sEl.none.hidden = !(query.trim() && !res.length);
+    }
+    if (searchRoot && !searchRoot.dataset.init) {
+      searchRoot.dataset.init = "1";
+      searchRoot.innerHTML =
+        '<div class="pgs__top"><h2 id="search-by-meaning">Now search that index by meaning</h2><span>PGSync Semantic · your edits above show here at once</span></div>' +
+        '<label class="pgs__box">' + ICON_SEARCH +
+          '<input type="search" aria-label="Search books by meaning" placeholder="Describe a book in your own words" value="' + esc(query) + '"></label>' +
+        '<div class="pgs__map" aria-label="How the words in your search matched"></div>' +
+        '<div class="pgs__chips">' + PRESETS.map(function (p) { return '<button type="button">' + esc(p) + "</button>"; }).join("") + "</div>" +
+        '<div class="pgs__results" aria-live="polite"></div>' +
+        '<p class="pgs__none" hidden>No close match in this index. Try "a voyage home after war", or insert a row above and search for it.</p>';
+      sEl = {
+        input: searchRoot.querySelector("input"), map: searchRoot.querySelector(".pgs__map"), chips: searchRoot.querySelector(".pgs__chips"),
+        results: searchRoot.querySelector(".pgs__results"), none: searchRoot.querySelector(".pgs__none")
+      };
+      sEl.input.addEventListener("input", function () { query = sEl.input.value; renderSearch(); });
+      sEl.chips.addEventListener("click", function (e) {
+        if (e.target.tagName !== "BUTTON") return;
+        query = sEl.input.value = e.target.textContent;
+        renderSearch();
       });
     }
 
-    // Monitor: shift the throughput bars and add one live event at each tick
-    var mon = set.querySelector(".hero-mon");
-    var sent = 98412, n = 0, ms = 0;
-    function part(name) { return mon.querySelector('[data-mon="' + name + '"]'); }
-    function shift(el) {
-      var v = Math.floor(Math.random() * 6) + 2;
-      el.textContent = el.textContent.slice(1) + BARS[v];
-      return v;
-    }
-    function monTick() {
-      if (!document.body.contains(set)) return stopMon();
-      part("rate-e").textContent = (700 + shift(part("spark-e")) * 25) + "/s";
-      part("rate-d").textContent = (500 + shift(part("spark-d")) * 18) + "/s";
-      sent += 40 + Math.floor(Math.random() * 30);
-      part("sent").textContent = sent.toLocaleString("en-US");
-      var e = EVENTS[n++ % EVENTS.length];
-      ms += 37 + Math.floor(Math.random() * 60);
-      var s = 8 + Math.floor(ms / 1000);
-      var time = "14:" + (32 + Math.floor(s / 60)) + ":" + String(s % 60 + 100).slice(1) + "." +
-        String(ms % 1000 + 1000).slice(1);
-      var tmp = document.createElement("div");
-      tmp.innerHTML = evRow(time, e[0], e[1]);
-      var row = tmp.firstChild;
-      row.className = "is-new";
-      var list = part("events");
-      list.insertBefore(row, list.firstChild);
-      while (list.children.length > 5) list.removeChild(list.lastChild);
-    }
-    function startMon() { if (!monTimer && visible && mon) monTimer = setInterval(monTick, 420); }
-    function stopMon() { clearInterval(monTimer); monTimer = null; }
+    renderRows();
+    renderDoc(sel, false, null);
+    // Oldest first, so the newest event is at the top
+    [3900, 2800, 1950, 1100, 380].forEach(function (age) { noise(age + Math.floor(Math.random() * 300)); });
+    [].forEach.call(el.events.children, function (r) { r.classList.remove("is-new"); });
+    renderMonitor();
+    renderSearch();
 
-    // Search: type the query, then show the result
-    function typeQuery(block) {
-      var comment = block.querySelector(".c1");
-      if (!comment) return;
-      var full = comment.dataset.full || (comment.dataset.full = comment.textContent);
-      var head = '// query: "', rest = full.slice(head.length), k = 0;
-      var spans = lineSpans(block).slice(1);
-      spans.forEach(function (s) { s.style.visibility = "hidden"; });
-      var caret = document.createElement("span");
-      caret.className = "hero-caret";
-      comment.textContent = head;
-      comment.after(caret);
-      typeTimer = setInterval(function () {
-        if (++k <= rest.length) { comment.textContent = head + rest.slice(0, k); return; }
-        clearInterval(typeTimer);
-        caret.remove();
-        revealLines(spans);
-      }, 45);
+    // Auto-demo: if the visitor does nothing for 4 seconds after the
+    // playground shows, type a new title into row 2 and commit it. It does
+    // not focus the cell, so a phone does not open its keyboard. A real
+    // click, tap or key press stops it, and it runs one time only.
+    var demo = { done: still, wait: null, type: null, input: null };
+    function demoEnd() {
+      demo.done = true;
+      document.removeEventListener("pointerdown", demoStop, true);
+      document.removeEventListener("keydown", demoStop, true);
     }
-    function stopType() {
-      clearInterval(typeTimer);
-      set.querySelectorAll(".hero-caret").forEach(function (c) { c.remove(); });
-      set.querySelectorAll(".c1[data-full]").forEach(function (c) { c.textContent = c.dataset.full; });
-      set.querySelectorAll("code > span[id]").forEach(function (s) { s.style.visibility = ""; });
+    function demoCancel() {
+      if (demo.done) return;
+      demoEnd();
+      clearTimeout(demo.wait);
+      clearInterval(demo.type);
+      if (demo.input) {
+        var b = find(+demo.input.closest(".pgl__row").dataset.id);
+        if (b) demo.input.value = b.title;
+        demo.input.classList.remove("is-typing");
+      }
     }
+    function demoRun() {
+      if (demo.done) return;
+      if (!document.body.contains(root)) return demoEnd();
+      var input = el.rows.querySelector('.pgl__row[data-id="2"] .pgl__cell[data-field="title"]');
+      var b = find(2);
+      if (!input || !b) return demoEnd();
+      var extra = ", retold", k = 0;
+      demo.input = input;
+      select(2);
+      input.classList.add("is-typing");
+      demo.type = setInterval(function () {
+        if (++k <= extra.length) { input.value = b.title + extra.slice(0, k); return; }
+        clearInterval(demo.type);
+        setTimeout(function () {
+          if (demo.done) return;
+          demoEnd();
+          input.classList.remove("is-typing");
+          commit(input);
+        }, 450);
+      }, 90);
+    }
+    function demoArm() {
+      if (!demo.done && !demo.wait) demo.wait = setTimeout(demoRun, 4000);
+    }
+    // A key press anywhere stops it. A tap only stops it inside the
+    // playground or the search, so a phone visitor can scroll to it.
+    function demoStop(e) {
+      if (!e.isTrusted || demo.done) return;
+      if (e.type === "keydown" || root.contains(e.target) || (searchRoot && searchRoot.contains(e.target))) demoCancel();
+    }
+    document.addEventListener("pointerdown", demoStop, true);
+    document.addEventListener("keydown", demoStop, true);
+    if (demo.done) demoEnd();
 
-    function enter(k) {
-      stopMon(); stopType();
-      var name = current = labels[k].textContent.trim();
-      if (name === "Monitor") startMon();
-      else if (name === "Search") typeQuery(blocks[k]);
-      else revealLines(lineSpans(blocks[k]));
-      return name;
-    }
-    function show(k) {
-      i = k % inputs.length;
-      // No change event: an automatic step must not save a tab choice
-      inputs[i].checked = true;
-      var name = enter(i);
-      bar.style.left = labels[i].offsetLeft + "px";
-      bar.style.width = labels[i].offsetWidth + "px";
-      bar.style.setProperty("--hero-dur", (DURATIONS[name] || 6000) + "ms");
-      bar.classList.remove("is-running");
-      void bar.offsetWidth;
-      bar.classList.add("is-running");
-    }
-    bar.addEventListener("animationend", function () { if (cycling) show(i + 1); });
-    labels.forEach(function (l, k) {
-      l.addEventListener("click", function (ev) {
-        if (!ev.isTrusted) return;
-        cycling = false;
-        bar.remove();
-        set.classList.remove("is-cycling");
-        enter(k);
-      });
-    });
-    // Pause the cycle and the monitor when the hero is off screen or the
-    // browser tab is hidden
-    function setVisible(v) {
-      visible = v && !document.hidden;
-      bar.classList.toggle("is-paused", !visible);
-      if (!visible) stopMon();
-      else if (current === "Monitor") startMon();
-    }
+    // Tick only while the playground is on screen and the browser tab shows
     var onScreen = true;
+    function run() { if (onScreen && !document.hidden) start(); else stop(); }
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (entries) {
         onScreen = entries[0].isIntersecting;
-        setVisible(onScreen);
-      }).observe(set);
+        if (onScreen) demoArm();
+        run();
+      }).observe(root);
+    } else demoArm();
+    document.addEventListener("visibilitychange", run);
+    if (window.matchMedia) {
+      matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", function (e) {
+        still = e.matches;
+        if (still) demoCancel();
+        run();
+      });
     }
-    document.addEventListener("visibilitychange", function () { setVisible(onScreen); });
-    show(0);
+    run();
   }
-  if (document.readyState !== "loading") initHero();
-  else document.addEventListener("DOMContentLoaded", initHero);
-  new MutationObserver(initHero).observe(document.body, { childList: true, subtree: true });
+
+  // Product cards: a soft light follows the cursor (CSS reads --mx and --my)
+  function initSpotlight() {
+    var grid = document.querySelector(".home-products");
+    if (!grid || grid.dataset.init) return;
+    grid.dataset.init = "1";
+    grid.addEventListener("pointermove", function (e) {
+      var card = e.target.closest("li");
+      if (!card || !grid.contains(card)) return;
+      var r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", Math.round(e.clientX - r.left) + "px");
+      card.style.setProperty("--my", Math.round(e.clientY - r.top) + "px");
+    });
+  }
+
+  // Install box: a Copy button that says "Copied" for a moment
+  function initCopy() {
+    var box = document.querySelector(".home-install");
+    if (!box || box.dataset.init) return;
+    box.dataset.init = "1";
+    var text = box.textContent.replace(/^\s*\$\s*/, "").trim();
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "home-copy";
+    btn.textContent = "Copy";
+    btn.setAttribute("aria-label", "Copy the command: " + text);
+    box.appendChild(btn);
+    var reset;
+    btn.addEventListener("click", function () {
+      function done(ok) {
+        btn.textContent = ok ? "Copied" : "Copy failed";
+        btn.classList.toggle("is-done", ok);
+        clearTimeout(reset);
+        reset = setTimeout(function () { btn.textContent = "Copy"; btn.classList.remove("is-done"); }, 1600);
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+      } else done(false);
+    });
+  }
+
+  // Home sections rise in the first time they come into view. Only the
+  // sections below the first screen get the effect, and never with
+  // Reduce Motion.
+  function initReveal() {
+    var main = document.querySelector(".pgs");
+    if (!main || main.dataset.reveal || !("IntersectionObserver" in window)) return;
+    main.dataset.reveal = "1";
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var items = [].slice.call(document.querySelectorAll(
+      ".pgs, .md-typeset > h2, .md-typeset > p, .home-products, .home-features, .home-steps"))
+      .filter(function (n) { return n.getBoundingClientRect().top > innerHeight; });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        en.target.classList.add("is-in");
+        io.unobserve(en.target);
+      });
+    }, { rootMargin: "0px 0px -8% 0px" });
+    items.forEach(function (n) { n.classList.add("home-reveal"); io.observe(n); });
+  }
+
+  function init() { initPlayground(); initSpotlight(); initCopy(); initReveal(); }
+  onEachPage(init);
 })();
 
 // Monitor page preview: color the operations, then move the throughput bars
@@ -466,7 +710,45 @@ setupTermynal();
     }
     document.addEventListener("visibilitychange", function () { run(onScreen); });
   }
-  if (document.readyState !== "loading") initScreen();
-  else document.addEventListener("DOMContentLoaded", initScreen);
-  new MutationObserver(initScreen).observe(document.body, { childList: true, subtree: true });
+  onEachPage(initScreen);
+})();
+
+// Theme switch: the new theme spreads out in a circle from the button. It
+// uses the View Transitions API. Without it, or with Reduce Motion, the
+// theme switches at once, as before.
+(function () {
+  if (!document.startViewTransition) return;
+  var busy = false;
+  document.addEventListener("click", function (e) {
+    var label = e.target.closest('[data-md-component="palette"] label');
+    if (!label || busy || !e.isTrusted) return;
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var input = document.getElementById(label.htmlFor);
+    if (!input || input.checked) return;
+    e.preventDefault();
+    busy = true;
+    var r = label.getBoundingClientRect();
+    var x = r.left + r.width / 2, y = r.top + r.height / 2;
+    var radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    var before = document.body.getAttribute("data-md-color-scheme");
+    var vt = document.startViewTransition(function () {
+      // Let the theme apply the change, then wait until the body shows it
+      return new Promise(function (resolve) {
+        var done = false;
+        function finish() { if (!done) { done = true; mo.disconnect(); resolve(); } }
+        var mo = new MutationObserver(function () {
+          if (document.body.getAttribute("data-md-color-scheme") !== before) finish();
+        });
+        mo.observe(document.body, { attributes: true, attributeFilter: ["data-md-color-scheme"] });
+        input.click();
+        setTimeout(finish, 300);
+      });
+    });
+    vt.ready.then(function () {
+      document.documentElement.animate(
+        { clipPath: ["circle(0px at " + x + "px " + y + "px)", "circle(" + radius + "px at " + x + "px " + y + "px)"] },
+        { duration: 550, easing: "cubic-bezier(0.4, 0, 0.2, 1)", pseudoElement: "::view-transition-new(root)" });
+    }).catch(function () {});
+    vt.finished.then(function () { busy = false; }, function () { busy = false; });
+  }, true);
 })();
