@@ -606,8 +606,70 @@ body {
 .md-typeset .monitor-screen .md-code__nav {
   display: none;
 }
+/* Phones: the screen is about 100 columns wide, so it scrolls inside its box.
+   A smaller font shows more of it, and the hint tells the reader to swipe. */
+.md-typeset .monitor-screen__hint {
+  display: none;
+}
+@media screen and (max-width: 45em) {
+  .md-typeset .monitor-screen pre > code {
+    font-size: 0.45rem;
+    padding: 0.8rem;
+  }
+  .md-typeset .monitor-screen__hint {
+    display: block;
+    margin: -0.6em 0 1em;
+    color: var(--gr-muted);
+    font-size: 0.7rem;
+    text-align: center;
+  }
+}
 
 /* ---------- Semantic and ClickHouse hero diagrams ---------- */
+/* Phones: the Semantic diagram shrinks to under half size. Hide the small
+   sub-labels and make the names larger. The left name has no room outside
+   the ring at the larger size, so it moves inside, next to its node. */
+@media screen and (max-width: 37.5em) {
+  .md-typeset svg .dg-sub {
+    display: none;
+  }
+  .md-typeset svg .dg-name {
+    font-size: 27px;
+  }
+  .md-typeset svg .dg-name--hero {
+    font-size: 30px;
+    transform: translateY(14px);
+  }
+  .md-typeset svg .dg-name--left {
+    text-anchor: start;
+    transform: translate(122px, 10px);
+  }
+  .md-typeset svg .dg-name--right {
+    transform: translateY(10px);
+  }
+}
+/* Phones: the ClickHouse diagram has empty space on each side of its boxes.
+   Make the boxes 1.5 times wider and use that width for larger text. */
+@media screen and (max-width: 37.5em) {
+  .md-typeset svg .ch-box {
+    transform-origin: 310px 0;
+    transform: scaleX(1.5);
+  }
+  .md-typeset svg .ch-title {
+    font-size: 30px;
+    transform: translate(-80px, 2px);
+  }
+  .md-typeset svg .ch-sub {
+    font-size: 19px;
+    transform: translate(-80px, 4px);
+  }
+  .md-typeset svg .ch-sub--2 {
+    transform: translate(-80px, 9px);
+  }
+  .md-typeset svg .ch-flow {
+    font-size: 18px;
+  }
+}
 /* The inline SVGs read each colour as var(--dg-<dark hex>, <dark hex>), so
    dark mode needs no rules. Light mode maps every dark-theme colour to a
    light-theme colour with the same role. */

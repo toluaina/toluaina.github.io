@@ -51,40 +51,40 @@ Built on [PGSync](../index.md); the same `schema.json` and CLI.
     <animate attributeName="stroke-dashoffset" values="44;0" dur="1.4s" repeatCount="indefinite"/>
   </line>
   <path d="M300,242 L320,242 L310,256 Z" style="fill:var(--dg-9db0ca, #9db0ca)"/>
-  <text x="332" y="206" font-family="JetBrains Mono, monospace" font-size="12" style="fill:var(--dg-989ba0, #989ba0)">WAL changes</text>
+  <text class="ch-flow" x="332" y="206" font-family="JetBrains Mono, monospace" font-size="12" style="fill:var(--dg-989ba0, #989ba0)">WAL changes</text>
 
   <line x1="310" y1="360" x2="310" y2="456" stroke="url(#ch-wire2)" stroke-width="4" stroke-linecap="round" stroke-dasharray="10 12">
     <animate attributeName="stroke-dashoffset" values="44;0" dur="1.4s" repeatCount="indefinite"/>
   </line>
   <path d="M300,452 L320,452 L310,466 Z" style="fill:var(--dg-cfc29a, #cfc29a)"/>
-  <text x="332" y="416" font-family="JetBrains Mono, monospace" font-size="12" style="fill:var(--dg-989ba0, #989ba0)">upserts · tombstones</text>
+  <text class="ch-flow" x="332" y="416" font-family="JetBrains Mono, monospace" font-size="12" style="fill:var(--dg-989ba0, #989ba0)">upserts · tombstones</text>
 
   <!-- PostgreSQL -->
   <g>
-    <rect x="150" y="54" width="320" height="96" rx="16" opacity="0.18" filter="url(#ch-soft)" style="fill:var(--dg-6f8199, #6f8199)"/>
-    <rect x="150" y="54" width="320" height="96" rx="16" fill="url(#ch-card)" stroke-opacity="0.55" style="stroke:var(--dg-6f8199, #6f8199)"/>
-    <rect x="150" y="54" width="6" height="96" rx="3" style="fill:var(--dg-8a9cb5, #8a9cb5)"/>
-    <text x="182" y="94" font-family="Inter, sans-serif" font-size="22" font-weight="700" style="fill:var(--dg-e7e8e9, #e7e8e9)">PostgreSQL</text>
-    <text x="182" y="122" font-family="JetBrains Mono, monospace" font-size="13" style="fill:var(--dg-b4b7bc, #b4b7bc)">source of truth · WAL</text>
+    <rect class="ch-box" x="150" y="54" width="320" height="96" rx="16" opacity="0.18" filter="url(#ch-soft)" style="fill:var(--dg-6f8199, #6f8199)"/>
+    <rect class="ch-box" x="150" y="54" width="320" height="96" rx="16" fill="url(#ch-card)" stroke-opacity="0.55" style="stroke:var(--dg-6f8199, #6f8199)"/>
+    <rect class="ch-box" x="150" y="54" width="6" height="96" rx="3" style="fill:var(--dg-8a9cb5, #8a9cb5)"/>
+    <text class="ch-title" x="182" y="94" font-family="Inter, sans-serif" font-size="22" font-weight="700" style="fill:var(--dg-e7e8e9, #e7e8e9)">PostgreSQL</text>
+    <text class="ch-sub" x="182" y="122" font-family="JetBrains Mono, monospace" font-size="13" style="fill:var(--dg-b4b7bc, #b4b7bc)">source of truth · WAL</text>
   </g>
 
   <!-- PGSync ClickHouse -->
   <g>
-    <rect x="150" y="256" width="320" height="104" rx="16" opacity="0.16" filter="url(#ch-soft)" style="fill:var(--dg-9db0ca, #9db0ca)"/>
-    <rect x="150" y="256" width="320" height="104" rx="16" fill="url(#ch-card)" stroke-opacity="0.55" style="stroke:var(--dg-9db0ca, #9db0ca)"/>
-    <rect x="150" y="256" width="6" height="104" rx="3" style="fill:var(--dg-9db0ca, #9db0ca)"/>
-    <text x="182" y="296" font-family="Inter, sans-serif" font-size="21" font-weight="700" style="fill:var(--dg-e7e8e9, #e7e8e9)">PGSync ClickHouse</text>
-    <text x="182" y="322" font-family="JetBrains Mono, monospace" font-size="13" style="fill:var(--dg-b4b7bc, #b4b7bc)">real-time CDC · no duplicates</text>
-    <text x="182" y="342" font-family="JetBrains Mono, monospace" font-size="12" style="fill:var(--dg-989ba0, #989ba0)">mirror · denormalize</text>
+    <rect class="ch-box" x="150" y="256" width="320" height="104" rx="16" opacity="0.16" filter="url(#ch-soft)" style="fill:var(--dg-9db0ca, #9db0ca)"/>
+    <rect class="ch-box" x="150" y="256" width="320" height="104" rx="16" fill="url(#ch-card)" stroke-opacity="0.55" style="stroke:var(--dg-9db0ca, #9db0ca)"/>
+    <rect class="ch-box" x="150" y="256" width="6" height="104" rx="3" style="fill:var(--dg-9db0ca, #9db0ca)"/>
+    <text class="ch-title" x="182" y="296" font-family="Inter, sans-serif" font-size="21" font-weight="700" style="fill:var(--dg-e7e8e9, #e7e8e9)">PGSync ClickHouse</text>
+    <text class="ch-sub" x="182" y="322" font-family="JetBrains Mono, monospace" font-size="13" style="fill:var(--dg-b4b7bc, #b4b7bc)">real-time CDC · no duplicates</text>
+    <text class="ch-sub ch-sub--2" x="182" y="342" font-family="JetBrains Mono, monospace" font-size="12" style="fill:var(--dg-989ba0, #989ba0)">mirror · denormalize</text>
   </g>
 
   <!-- ClickHouse -->
   <g>
-    <rect x="150" y="466" width="320" height="96" rx="16" opacity="0.20" filter="url(#ch-soft)" style="fill:var(--dg-cfc29a, #cfc29a)"/>
-    <rect x="150" y="466" width="320" height="96" rx="16" fill="url(#ch-card)" stroke-opacity="0.65" style="stroke:var(--dg-cfc29a, #cfc29a)"/>
-    <rect x="150" y="466" width="6" height="96" rx="3" style="fill:var(--dg-cfc29a, #cfc29a)"/>
-    <text x="182" y="506" font-family="Inter, sans-serif" font-size="22" font-weight="700" style="fill:var(--dg-e7e3d4, #e7e3d4)">ClickHouse</text>
-    <text x="182" y="534" font-family="JetBrains Mono, monospace" font-size="13" style="fill:var(--dg-b8ad8c, #b8ad8c)">ReplacingMergeTree · &lt;table&gt;_live</text>
+    <rect class="ch-box" x="150" y="466" width="320" height="96" rx="16" opacity="0.20" filter="url(#ch-soft)" style="fill:var(--dg-cfc29a, #cfc29a)"/>
+    <rect class="ch-box" x="150" y="466" width="320" height="96" rx="16" fill="url(#ch-card)" stroke-opacity="0.65" style="stroke:var(--dg-cfc29a, #cfc29a)"/>
+    <rect class="ch-box" x="150" y="466" width="6" height="96" rx="3" style="fill:var(--dg-cfc29a, #cfc29a)"/>
+    <text class="ch-title" x="182" y="506" font-family="Inter, sans-serif" font-size="22" font-weight="700" style="fill:var(--dg-e7e3d4, #e7e3d4)">ClickHouse</text>
+    <text class="ch-sub" x="182" y="534" font-family="JetBrains Mono, monospace" font-size="13" style="fill:var(--dg-b8ad8c, #b8ad8c)">ReplacingMergeTree · &lt;table&gt;_live</text>
   </g>
 </svg>
 </div>

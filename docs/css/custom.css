@@ -205,7 +205,9 @@
 
 /* Stage stacks every panel into one grid cell, so it grows to the TALLEST
    panel (Search/Embed run past a fixed height and used to spill the border). */
-.pl-stage { display: grid; min-height: 320px; }
+/* minmax(0, 1fr) keeps the column as wide as the page; without it, the
+   widest panel content sets the column width and spills past a phone screen. */
+.pl-stage { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 320px; }
 .pl-panel {
   grid-area: 1 / 1;
   opacity: 0;
@@ -302,6 +304,12 @@
   padding: 0.7rem 1rem;
   max-width: 40rem;
   margin: 0 auto;
+}
+/* Phones: let long field lists and vectors wrap, and let tables shrink */
+@media screen and (max-width: 45em) {
+  .pl-panel, .pl-vec, .pl-cap, .pl-note { overflow-wrap: anywhere; }
+  .pl-table { min-width: 0; max-width: 100%; }
+  .pl-code { padding: 0.8rem; font-size: 0.62rem; }
 }
 .pl-vec .pl-dim { color: var(--gr-subtle); margin-left: 0.6rem; font-size: 0.72rem; }
 .pl-note { text-align: center; color: var(--md-default-fg-color--light); font-size: 0.82rem; max-width: 38rem; margin: 1.1rem auto 0; }

@@ -60,6 +60,8 @@ Run PGSync with `--monitor`:
 ╰─ q quit · p pause · f filter · d details · ? help ─────────────────────────────────────────╯
 ```
 
+<p class="monitor-screen__hint">Swipe the screen sideways to see all of it.</p>
+
 </div>
 
 In a color terminal, each operation has a color: INSERT is green, UPDATE is yellow, DELETE is red, and TRUNCATE is magenta.
